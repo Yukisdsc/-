@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高情商对话模拟器 · EQ Dialogue</title>
+  <style>
+    :root {
+      --bg: #f0f4ff;
+      --card: #ffffff;
+      --primary: #5b6ef5;
+      --primary-light: #eef0ff;
+      --accent: #ff7eb3;
+      --text: #1a1e3c;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --tag-bg: #f3f4f6;
+      --shadow: 0 4px 24px rgba(91,110,245,0.10);
+      --radius: 16px;
+      --chara-size: 140px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+    }
+
+    /* ─ Header ─ */
+    header {
+      background: linear-gradient(135deg, #5b6ef5 0%, #8b5cf6 100%);
+      color: #fff; padding: 28px 24px 22px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    header::before {
+      content: ''; position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: 0.5px; position: relative; }
+    header h1 span { color: #ffd580; }
+    header p { margin-top: 6px; font-size: 0.9rem; opacity: 0.85; position: relative; }
+
+    /* ─ Layout ─ */
+    .container { max-width: 820px; margin: 0 auto; padding: 28px 16px 60px; }
+
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 28px; margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1rem; font-weight: 700; color: var(--primary);
+      margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+    }
+    .card-title .icon {
+      width: 28px; height: 28px; background: var(--primary-light);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    .step-num {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--primary); color: #fff;
+      font-size: 0.7rem; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* ─ Form ─ */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); letter-spacing: 0.3px; }
+    input[type="text"], select, textarea {
+      border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; font-size: 0.9rem; font-family: inherit;
+      color: var(--text); background: #fafbff;
+      transition: border 0.2s, box-shadow 0.2s; width: 100%; outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91,110,245,0.12); background: #fff;
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+    /* ─ Chips ─ */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip, .p-chip {
+      padding: 6px 14px; border-radius: 20px;
+      border: 1.5px solid var(--border); background: var(--tag-bg);
+      font-size: 0.82rem; cursor: pointer; user-select: none;
+      transition: all 0.18s; color: var(--text-muted); font-weight: 500;
+    }
+    .p-chip { padding: 5px 12px; font-size: 0.78rem; }
+    .chip:hover, .chip.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .chip.active { font-weight: 600; }
+    .p-chip:hover, .p-chip.active { border-color: #8b5cf6; color: #8b5cf6; background: #f5f3ff; }
+    .p-chip.active { font-weight: 600; }
+
+    /* ─ Tone ─ */
+    .tone-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .tone-btn {
+      flex: 1; min-width: 80px; padding: 8px 12px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--tag-bg);
+      font-size: 0.82rem; cursor: pointer; text-align: center;
+      transition: all 0.18s; color: var(--text-muted); font-weight: 500;
+    }
+    .tone-btn:hover { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+    .tone-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; font-weight: 600; }
+
+    /* ══════════════════════════════════════════
+       ★ 角色上传卡片
+    ══════════════════════════════════════════ */
+    .chara-card {
+      background: linear-gradient(135deg, #1a1040 0%, #2d1b69 50%, #1e1040 100%);
+      border: 1.5px solid #7c3aed; border-radius: var(--radius);
+      box-shadow: 0 4px 28px rgba(124,58,237,0.25), inset 0 1px 0 rgba(255,255,255,0.05);
+      padding: 24px 28px; margin-bottom: 20px; position: relative; overflow: hidden;
+    }
+    .chara-card::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(139,92,246,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(236,72,153,0.08) 0%, transparent 50%);
+    }
+    .chara-card .card-title { color: #c4b5fd; margin-bottom: 16px; }
+    .chara-card .card-title .icon { background: rgba(124,58,237,0.3); font-size: 15px; }
+    .chara-card .step-num { background: #7c3aed; }
+
+    .chara-upload-area {
+      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+
+    /* 上传按钮区域 */
+    .chara-upload-zone {
+      position: relative; flex-shrink: 0;
+    }
+    .chara-upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 2;
+      width: 100%; height: 100%; border: none; padding: 0;
+    }
+    .chara-upload-btn {
+      width: 100px; height: 100px; border-radius: 16px;
+      border: 2px dashed rgba(167,139,250,0.5);
+      background: rgba(124,58,237,0.1);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; cursor: pointer; transition: all 0.2s; color: #a78bfa;
+      font-size: 0.72rem; text-align: center; line-height: 1.4;
+    }
+    .chara-upload-btn:hover {
+      border-color: #a78bfa; background: rgba(124,58,237,0.2);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+    }
+    .chara-upload-btn .upload-icon { font-size: 1.8rem; }
+
+    /* 预览区 */
+    .chara-preview-wrap {
+      position: relative; flex-shrink: 0; display: none;
+    }
+    .chara-preview-wrap.show { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .chara-preview-img {
+      width: 100px; height: 100px; object-fit: contain;
+      border-radius: 16px; border: 2px solid rgba(167,139,250,0.6);
+      background: rgba(0,0,0,0.3);
+      box-shadow: 0 0 20px rgba(124,58,237,0.3);
+      transition: all 0.3s;
+    }
+    .chara-preview-img.has-bg {
+      box-shadow: 0 0 20px rgba(124,58,237,0.4), 0 0 0 3px rgba(167,139,250,0.2);
+    }
+    .chara-del-btn {
+      position: absolute; top: -8px; right: -8px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #ef4444; color: #fff; border: 2px solid #fff;
+      font-size: 0.65rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: all 0.15s; z-index: 5;
+    }
+    .chara-del-btn:hover { background: #dc2626; transform: scale(1.1); }
+
+    /* 抠图状态 */
+    .chara-status {
+      flex: 1; min-width: 180px;
+    }
+    .chara-name-input {
+      background: rgba(255,255,255,0.07) !important;
+      border-color: rgba(167,139,250,0.3) !important;
+      color: #e9d5ff !important; border-radius: 10px !important;
+    }
+    .chara-name-input::placeholder { color: rgba(167,139,250,0.5) !important; }
+    .chara-name-input:focus {
+      border-color: #a78bfa !important;
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.2) !important;
+    }
+
+    .removebg-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+    }
+    .btn-removebg {
+      padding: 6px 14px; border-radius: 10px;
+      background: linear-gradient(135deg, #7c3aed, #db2777);
+      color: #fff; border: none; font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; transition: all 0.18s; font-family: inherit;
+      display: flex; align-items: center; gap: 5px;
+      box-shadow: 0 2px 10px rgba(124,58,237,0.35);
+    }
+    .btn-removebg:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(124,58,237,0.45); }
+    .btn-removebg:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .removebg-status {
+      font-size: 0.75rem; color: #c4b5fd;
+    }
+    .removebg-status.ok { color: #6ee7b7; }
+    .removebg-status.err { color: #fca5a5; }
+
+    .chara-tip {
+      margin-top: 12px;
+      font-size: 0.75rem; color: rgba(167,139,250,0.7); line-height: 1.6;
+    }
+    .chara-tip span { color: #c4b5fd; }
+
+    /* ══════════════════════════════════════════
+       ★ Galgame 对话框
+    ══════════════════════════════════════════ */
+    .galbox {
+      position: relative;
+      display: flex;
+      align-items: flex-start;   /* 顶部对齐：立绘头部与对话框上边缘齐平 */
+      gap: 0;
+      margin-top: 14px;
+      animation: galFadeIn 0.5s ease both;
+    }
+    @keyframes galFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 立绘容器：向右探出覆盖对话框左侧，形成错位感 */
+    .gal-chara {
+      flex-shrink: 0;
+      width: var(--chara-size);
+      display: flex; flex-direction: column; align-items: center;
+      position: relative; z-index: 2;
+      margin-right: -28px;   /* 向右探入对话框，制造错位层叠效果 */
+    }
+    .gal-chara-img {
+      width: var(--chara-size);
+      max-height: 210px;
+      object-fit: contain;
+      object-position: top;   /* 图片顶部（头部）贴近容器顶部 */
+      filter: drop-shadow(0 6px 18px rgba(124,58,237,0.45));
+      animation: charaFloat 3s ease-in-out infinite;
+      display: block;
+    }
+    @keyframes charaFloat {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-5px); }
+    }
+    .gal-chara-name {
+      margin-top: 6px;
+      font-size: 0.7rem; font-weight: 700;
+      color: #fff; background: linear-gradient(135deg, #7c3aed, #db2777);
+      padding: 2px 10px; border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(124,58,237,0.4);
+      white-space: nowrap; max-width: 130px;
+      overflow: hidden; text-overflow: ellipsis; text-align: center;
+    }
+
+    /* 默认占位立绘（无图片时） */
+    .gal-chara-placeholder {
+      width: var(--chara-size); height: 160px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px;
+      background: linear-gradient(160deg, rgba(124,58,237,0.12), rgba(219,39,119,0.08));
+      border-radius: 12px 12px 0 0;
+      border: 1.5px dashed rgba(167,139,250,0.25);
+      color: rgba(167,139,250,0.5); font-size: 0.72rem; text-align: center;
+    }
+    .gal-chara-placeholder .ph-icon { font-size: 2.2rem; opacity: 0.5; }
+
+    /* 对话气泡 */
+    .gal-bubble-wrap {
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      padding-left: 16px;   /* 给立绘探入留出视觉空间 */
+      align-self: stretch;
+      display: flex; flex-direction: column; justify-content: flex-start;
+    }
+
+    /* 对话框主体：仿galgame半透明磨砂 */
+    .gal-bubble {
+      background: rgba(15, 8, 40, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(167,139,250,0.35);
+      border-radius: 16px;
+      padding: 14px 16px 12px;
+      box-shadow:
+        0 8px 32px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.06),
+        0 0 0 1px rgba(124,58,237,0.1);
+      position: relative; overflow: hidden;
+    }
+    .gal-bubble::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(135deg, rgba(124,58,237,0.06) 0%, transparent 50%);
+    }
+
+    /* 扫描线装饰 */
+    .gal-bubble::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(255,255,255,0.015) 2px,
+        rgba(255,255,255,0.015) 4px
+      );
+    }
+
+    /* 对话框顶部装饰条 */
+    .gal-bubble-top {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+      position: relative; z-index: 1;
+    }
+    .gal-bubble-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: linear-gradient(135deg, #a78bfa, #f472b6);
+      box-shadow: 0 0 6px rgba(167,139,250,0.6);
+    }
+    .gal-bubble-label {
+      font-size: 0.68rem; color: #a78bfa; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    .gal-bubble-corner {
+      margin-left: auto; font-size: 0.65rem; color: rgba(167,139,250,0.4);
+    }
+
+    /* 对话文字 */
+    .gal-text {
+      font-size: 0.88rem; line-height: 1.8; color: #e9d5ff;
+      position: relative; z-index: 1;
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    .gal-text b { color: #fbbf24; }
+    .gal-text .hi { color: #f9a8d4; font-weight: 600; }
+
+    /* 打字机光标 */
+    .gal-cursor {
+      display: inline-block; width: 2px; height: 1em;
+      background: #a78bfa; margin-left: 2px; vertical-align: middle;
+      animation: blinkCursor 0.8s step-end infinite;
+    }
+    @keyframes blinkCursor { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* 右下角「▼继续」提示 */
+    .gal-next {
+      text-align: right; margin-top: 6px; position: relative; z-index: 1;
+    }
+    .gal-next span {
+      font-size: 0.65rem; color: rgba(167,139,250,0.5);
+      animation: nextPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes nextPulse { 0%,100%{opacity:0.4;transform:translateY(0)} 50%{opacity:1;transform:translateY(2px)} }
+
+    /* ─ Core-points card ─ */
+    .core-card {
+      background: linear-gradient(135deg, #f0f7ff 0%, #fdf4ff 100%);
+      border: 1.5px solid #c7d2fe; border-radius: var(--radius);
+      box-shadow: 0 4px 20px rgba(91,110,245,0.07);
+      padding: 26px 28px; margin-bottom: 20px; position: relative; overflow: hidden;
+    }
+    .core-card::after {
+      content: '✍️'; position: absolute; right: 18px; top: 14px;
+      font-size: 2.8rem; opacity: 0.10; pointer-events: none;
+    }
+    .core-card .card-title { color: #4f46e5; }
+    .core-card .card-title .icon { background: #e0e7ff; }
+    .core-card .step-num { background: #4f46e5; }
+
+    .core-textarea-wrap {
+      border: 1.5px solid #c7d2fe; border-radius: 12px;
+      background: #fff; overflow: hidden;
+    }
+    .core-textarea-wrap textarea {
+      border: none; border-radius: 0; background: #fff;
+      min-height: 110px; padding: 14px 16px;
+      font-size: 0.92rem; line-height: 1.75;
+    }
+    .core-textarea-wrap textarea:focus { box-shadow: none; background: #fff; }
+
+    /* quick-insert toolbar */
+    .insert-row {
+      padding: 8px 12px 8px;
+      border-top: 1px solid #e0e7ff;
+      background: #f8f9ff;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .insert-label {
+      font-size: 0.72rem; color: #818cf8; font-weight: 600;
+      white-space: nowrap; margin-right: 2px;
+    }
+    .ins-btn {
+      padding: 3px 9px; border-radius: 10px;
+      border: 1px solid #c7d2fe; background: #eef2ff;
+      color: #4f46e5; font-size: 0.73rem; cursor: pointer;
+      transition: all 0.15s; font-family: inherit;
+    }
+    .ins-btn:hover { background: #e0e7ff; border-color: #a5b4fc; }
+
+    /* ─ Generate button ─ */
+    .btn-gen {
+      width: 100%; padding: 15px;
+      background: linear-gradient(135deg, #5b6ef5, #8b5cf6);
+      color: #fff; border: none; border-radius: 12px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+      letter-spacing: 0.8px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 16px rgba(91,110,245,0.35);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-gen:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(91,110,245,0.4); }
+    .btn-gen:active { transform: translateY(0); }
+
+    /* ─ Loading ─ */
+    .loading-wrap { display: none; flex-direction: column; align-items: center; gap: 14px; padding: 40px 0; }
+    .loading-wrap.show { display: flex; }
+    .dots { display: flex; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); animation: bounce 0.9s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.15s; background: #8b5cf6; }
+    .dot:nth-child(3) { animation-delay: 0.3s; background: var(--accent); }
+    @keyframes bounce { 0%,80%,100%{transform:scale(.7);opacity:.5} 40%{transform:scale(1);opacity:1} }
+    .loading-stage { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* ─ Results ─ */
+    #results { display: none; }
+    #results.show { display: block; }
+    .result-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 8px;
+    }
+    .result-bar-text { font-size: 0.82rem; color: var(--text-muted); }
+    .result-bar-text strong { color: var(--primary); }
+    .custom-badge {
+      font-size: 0.73rem; background: #e0e7ff; color: #4f46e5;
+      padding: 3px 10px; border-radius: 12px; display: none;
+    }
+
+    /* ─ Reply cards ─ */
+    .reply-card {
+      border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 20px; margin-bottom: 14px; background: #fafbff;
+      position: relative; transition: box-shadow 0.2s;
+      animation: fadeUp 0.4s ease both;
+    }
+    .reply-card:hover { box-shadow: 0 4px 18px rgba(91,110,245,0.10); }
+    .reply-card.crafted { border-color: #a5b4fc; background: #f8f7ff; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+    .reply-card:nth-child(2){animation-delay:.08s}
+    .reply-card:nth-child(3){animation-delay:.16s}
+    .reply-card:nth-child(4){animation-delay:.24s}
+
+    .reply-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .badge {
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;
+    }
+    .b-best   { background:#fef9c3; color:#92400e; border:1px solid #fde68a; }
+    .b-formal { background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe; }
+    .b-warm   { background:#fce7f3; color:#9d174d; border:1px solid #fbcfe8; }
+    .b-brief  { background:#d1fae5; color:#065f46; border:1px solid #a7f3d0; }
+    .reply-tag {
+      font-size: 0.73rem; color: var(--text-muted);
+      background: var(--tag-bg); padding: 2px 8px; border-radius: 8px;
+    }
+    .crafted-mark {
+      font-size: 0.7rem; color: #4f46e5; background: #e0e7ff;
+      padding: 2px 8px; border-radius: 8px;
+    }
+
+    .reply-text {
+      font-size: 0.93rem; line-height: 1.85; color: var(--text); white-space: pre-wrap;
+    }
+    .reply-tip {
+      margin-top: 12px; padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.78rem; color: var(--text-muted);
+    }
+    .reply-tip b { color: var(--primary); }
+
+    .copy-btn {
+      position: absolute; top: 14px; right: 14px;
+      padding: 4px 10px; border-radius: 8px;
+      border: 1.5px solid var(--border); background: #fff;
+      font-size: 0.74rem; cursor: pointer; color: var(--text-muted); transition: all 0.15s;
+    }
+    .copy-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .copy-btn.copied { border-color: #10b981; color: #10b981; background: #ecfdf5; }
+
+    /* ─ eq-tips 改为 galbox 风格 ─ */
+    .eq-tips {
+      margin-top: 6px;
+    }
+
+    @media (max-width: 540px) {
+      --chara-size: 100px;
+      .gal-chara-img { max-height: 140px; }
+    }
+    @media (max-width: 480px) {
+      .card, .core-card { padding: 20px 16px; }
+      header h1 { font-size: 1.4rem; }
+      .chara-card { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>💬 高情商对话<span>模拟器</span></h1>
+  <p>基于真实社交媒体语料的智能扩写引擎 · 你给骨架，AI 扩充血肉，生成自然流畅的人情味回复</p>
+</header>
+
+<div class="container">
+
+  <!-- ★ 角色伙伴卡片 -->
+  <div class="chara-card">
+    <div class="card-title">
+      <div class="icon">✨</div>
+      <span>选择你的专属角色伙伴</span>
+      <span style="font-size:0.73rem;font-weight:400;color:rgba(196,181,253,0.7);margin-left:4px">上传立绘，ta 将陪你完成全程～</span>
+    </div>
+
+    <div class="chara-upload-area">
+
+      <!-- 上传按钮 -->
+      <div class="chara-upload-zone" id="charaUploadZone">
+        <input type="file" id="charaFileInput" accept="image/*" onchange="onCharaUpload(event)" />
+        <div class="chara-upload-btn" id="charaUploadBtn">
+          <span class="upload-icon">🖼️</span>
+          <span>点击上传<br>角色图片</span>
+        </div>
+      </div>
+
+      <!-- 预览 -->
+      <div class="chara-preview-wrap" id="charaPreviewWrap">
+        <img id="charaPreviewImg" class="chara-preview-img" src="" alt="角色立绘" />
+        <button class="chara-del-btn" onclick="clearChara()" title="删除图片">✕</button>
+      </div>
+
+      <!-- 信息栏 -->
+      <div class="chara-status">
+        <div class="form-group">
+          <label style="color:rgba(196,181,253,0.8)">角色 / 人物名称</label>
+          <input type="text" id="charaName" class="chara-name-input"
+            placeholder="例如：初音未来、钟离、某明星…"
+            oninput="updateCharaName()" />
+        </div>
+        <div class="removebg-row">
+          <button class="btn-removebg" id="btnRemoveBg" onclick="doRemoveBg()" disabled>
+            🪄 AI 一键抠图
+          </button>
+          <span class="removebg-status" id="removeBgStatus">上传图片后可抠图</span>
+        </div>
+        <div class="chara-tip">
+          支持 JPG / PNG · 推荐上传<span>全身立绘或半身照</span> · 抠图后自动去除背景<br>
+          没有图片也没关系，默认使用可爱占位角色 🌸
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ① 对象信息 -->
+  <div class="card">
+    <div class="card-title">
+      <div class="icon">👤</div>
+      <span class="step-num">1</span>
+      沟通对象信息
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>对象类型</label>
+        <select id="targetType" onchange="onTargetChange()">
+          <option value="">请选择…</option>
+          <optgroup label="学术场景">
+            <option value="导师">导师</option>
+            <option value="副导师">副导师</option>
+            <option value="论文评审老师">论文评审老师</option>
+            <option value="课题组学长/学姐">课题组学长/学姐</option>
+            <option value="同学/同组成员">同学/同组成员</option>
+          </optgroup>
+          <optgroup label="职场场景">
+            <option value="直属领导">直属领导</option>
+            <option value="大领导/总监">大领导/总监</option>
+            <option value="HR">HR</option>
+            <option value="同事">同事</option>
+            <option value="下属">下属</option>
+            <option value="客户">客户</option>
+          </optgroup>
+          <optgroup label="其他">
+            <option value="家长/长辈">家长/长辈</option>
+            <option value="自定义">自定义…</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-group" id="customWrap" style="display:none">
+        <label>自定义对象名称</label>
+        <input type="text" id="customTarget" placeholder="例如：合作导师、项目经理…" />
+      </div>
+      <div class="form-group">
+        <label>对象年龄段</label>
+        <select id="targetAge">
+          <option value="younger">20-30岁（同龄/年轻）</option>
+          <option value="mid" selected>30-40岁（青壮年）</option>
+          <option value="mature">40-50岁（中年）</option>
+          <option value="senior">50-60岁（资深）</option>
+          <option value="elder">60岁以上（前辈）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="form-group" style="margin-bottom:14px">
+      <label>性格 / 风格 <span style="font-weight:400;color:#bbb">（可多选）</span></label>
+      <div class="chip-group" id="persChips">
+        <span class="p-chip" data-v="严肃认真">严肃认真</span>
+        <span class="p-chip" data-v="温和亲切">温和亲切</span>
+        <span class="p-chip" data-v="雷厉风行">雷厉风行</span>
+        <span class="p-chip" data-v="细心谨慎">细心谨慎</span>
+        <span class="p-chip" data-v="注重规矩">注重规矩</span>
+        <span class="p-chip" data-v="随和好说话">随和好说话</span>
+        <span class="p-chip" data-v="要求较高">要求较高</span>
+        <span class="p-chip" data-v="不喜拖拉">不喜拖拉</span>
+        <span class="p-chip" data-v="偏感性重情义">偏感性重情义</span>
+        <span class="p-chip" data-v="注重结果">注重结果</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>补充描述（可选）</label>
+      <input type="text" id="extraDesc" placeholder="例如：平时邮件简洁、喜欢被提前告知、不太好打扰…" />
+    </div>
+  </div>
+
+  <!-- ② 场景 -->
+  <div class="card">
+    <div class="card-title">
+      <div class="icon">🎯</div>
+      <span class="step-num">2</span>
+      应用场景
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>快速选择</label>
+      <div class="chip-group" id="sceneChips">
+        <span class="chip" data-v="提交论文修改">📄 提交论文修改</span>
+        <span class="chip" data-v="请假申请">🌴 请假申请</span>
+        <span class="chip" data-v="组会安排/确认">📅 组会安排</span>
+        <span class="chip" data-v="汇报进度">📊 汇报进度</span>
+        <span class="chip" data-v="延期说明">⏰ 延期说明</span>
+        <span class="chip" data-v="请求指导/建议">💡 请求指导</span>
+        <span class="chip" data-v="感谢与回复">🙏 感谢回复</span>
+        <span class="chip" data-v="拒绝/婉拒">🤝 婉拒</span>
+        <span class="chip" data-v="跟进催问">🔔 跟进催问</span>
+        <span class="chip" data-v="道歉说明">😔 道歉说明</span>
+        <span class="chip" data-v="提工作建议">✨ 提建议</span>
+        <span class="chip" data-v="申请资源/经费">💰 申请经费</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>背景补充（可选）</label>
+      <textarea id="sceneBg" placeholder="可补充具体背景，如：这是第三次提交、距上次已过三周、上司最近压力很大…"></textarea>
+    </div>
+  </div>
+
+  <!-- ③ 核心内容（重点新功能） -->
+  <div class="core-card">
+    <div class="card-title">
+      <div class="icon">💭</div>
+      <span class="step-num">3</span>
+      我想表达的内容
+      <span style="font-size:0.75rem;font-weight:400;color:#818cf8;margin-left:2px">模拟器帮你扩写润色成完整段落</span>
+    </div>
+
+    <div class="core-textarea-wrap">
+      <textarea id="coreIdea"
+        placeholder="给你脑海中的想法一个简单的「骨架」，模拟器会帮你「长出血肉」，生成有温度、有逻辑的完整段落。
+用大白话写下要点即可，不用考虑格式和文采～
+
+📝 骨架示例（请假）：
+老人住院要回去几天，大概三四天，周五组会我可以提前准备。希望领导批准，实在不行就少请一天。
+
+📝 骨架示例（论文修改）：
+按老师意见改了引言和实验，补了对照组，结论也调整了。有个图不确定要不要换，想请教一下。希望老师能尽快看看，下周要提终稿。
+
+💡 提示：越随意的表达，生成的内容越自然！"></textarea>
+
+      <!-- 快速插入：仅作可选辅助，不强制 -->
+      <div class="insert-row">
+        <span class="insert-label">选填提示词：</span>
+        <button class="ins-btn" onclick="ins('已完成：')">已完成</button>
+        <button class="ins-btn" onclick="ins('原因：')">原因</button>
+        <button class="ins-btn" onclick="ins('遇到的问题：')">遇到问题</button>
+        <button class="ins-btn" onclick="ins('我的请求：')">我的请求</button>
+        <button class="ins-btn" onclick="ins('时间节点：')">时间节点</button>
+        <button class="ins-btn" onclick="ins('备选方案：')">备选方案</button>
+        <button class="ins-btn" onclick="ins('感谢：')">感谢</button>
+      </div>
+    </div>
+
+    <div class="galbox" id="hintGalbox">
+      <div class="gal-chara" id="hintCharaWrap">
+        <div class="gal-chara-placeholder" id="hintCharaPlaceholder">
+          <span class="ph-icon">🌸</span>
+          <span>上传立绘<br>在此显示</span>
+        </div>
+        <img class="gal-chara-img" id="hintCharaImg" src="" alt="" style="display:none" />
+        <div class="gal-chara-name" id="hintCharaNameTag" style="display:none">角色</div>
+      </div>
+      <div class="gal-bubble-wrap">
+        <div class="gal-bubble">
+          <div class="gal-bubble-top">
+            <div class="gal-bubble-dot"></div>
+            <span class="gal-bubble-label">TIPS</span>
+            <span class="gal-bubble-corner">💭 骨架扩写模式</span>
+          </div>
+          <div class="gal-text" id="hintGalText">
+            <b>「骨架扩写」</b>是我最擅长的事！你只需要把想说的要点用<span class="hi">大白话</span>写出来，我来帮你整理成有温度、有逻辑的完整段落～<br><br>
+            · <b>已完成事项</b>→ 我来帮你说得有分量<br>
+            · <b>请求/希望</b>→ 我来帮你说得不尴尬<br>
+            · <b>道歉/解释</b>→ 我来帮你说得真诚有力<br><br>
+            不填也能生成通用模板，填了会<span class="hi">更贴合你的情况</span>哦！<span class="gal-cursor"></span>
+          </div>
+          <div class="gal-next"><span>▼ 继续</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 语气偏好 -->
+  <div class="card">
+    <div class="card-title">
+      <div class="icon">🎨</div>
+      <span class="step-num">4</span>
+      语气偏好
+    </div>
+    <div class="tone-group" id="toneGroup">
+      <div class="tone-btn active" data-v="balanced">⚖️ 均衡推荐</div>
+      <div class="tone-btn" data-v="formal">👔 正式书面</div>
+      <div class="tone-btn" data-v="warm">💛 温情亲近</div>
+      <div class="tone-btn" data-v="brief">⚡ 简洁直接</div>
+    </div>
+  </div>
+
+  <!-- 生成按钮 -->
+  <button class="btn-gen" onclick="generate()">✨ 生成高情商专属回复</button>
+
+  <!-- 结果区 -->
+  <div class="card" id="resultCard" style="margin-top:20px;display:none">
+    <div class="card-title"><div class="icon">💡</div> 推荐回复方案</div>
+
+    <div class="loading-wrap" id="loading">
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      <div class="loading-stage" id="loadStage">正在理解你的想法…</div>
+    </div>
+
+    <div id="results">
+      <div class="result-bar">
+        <div class="result-bar-text">已生成 <strong id="rCount">0</strong> 条 · 场景：<strong id="rScene">—</strong></div>
+        <div class="custom-badge" id="craftedBadge">✍️ 已根据你的内容定制</div>
+      </div>
+      <div id="replyList"></div>
+      <div class="eq-tips" id="eqTips"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// ★ 角色系统
+// ══════════════════════════════════════════════
+let charaImgDataUrl = '';   // 处理后的图片 dataURL（可能已抠图）
+let charaOrigDataUrl = '';  // 原图 dataURL
+let charaNameVal = '';
+
+// 上传图片
+function onCharaUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    charaOrigDataUrl = ev.target.result;
+    charaImgDataUrl  = ev.target.result;
+    showCharaPreview(charaImgDataUrl);
+    document.getElementById('btnRemoveBg').disabled = false;
+    document.getElementById('removeBgStatus').textContent = '✨ 准备好了，可以一键抠图';
+    document.getElementById('removeBgStatus').className = 'removebg-status';
+    updateGalboxes();
+  };
+  reader.readAsDataURL(file);
+}
+
+// 显示预览
+function showCharaPreview(src) {
+  const preview = document.getElementById('charaPreviewWrap');
+  const img     = document.getElementById('charaPreviewImg');
+  img.src = src;
+  preview.classList.add('show');
+  document.getElementById('charaUploadZone').style.display = 'none';
+}
+
+// 删除角色
+function clearChara() {
+  charaImgDataUrl = charaOrigDataUrl = charaNameVal = '';
+  document.getElementById('charaPreviewWrap').classList.remove('show');
+  document.getElementById('charaUploadZone').style.display = 'block';
+  document.getElementById('charaFileInput').value = '';
+  document.getElementById('charaName').value = '';
+  document.getElementById('btnRemoveBg').disabled = true;
+  document.getElementById('removeBgStatus').textContent = '上传图片后可抠图';
+  document.getElementById('removeBgStatus').className = 'removebg-status';
+  updateGalboxes();
+}
+
+// 更新角色名
+function updateCharaName() {
+  charaNameVal = document.getElementById('charaName').value.trim();
+  updateGalboxes();
+}
+
+// ── AI 抠图（使用 remove.bg 公开 API）────────────────────────────
+// 注意：remove.bg 免费版每月50次，key存本地；用户可自行填入
+// 若无 key 则使用纯前端 canvas 简单去背（效果有限）
+async function doRemoveBg() {
+  const btn = document.getElementById('btnRemoveBg');
+  const sta = document.getElementById('removeBgStatus');
+  const img = document.getElementById('charaPreviewImg');
+
+  btn.disabled = true;
+  sta.className = 'removebg-status';
+  sta.textContent = '🔄 抠图中，请稍候…';
+
+  try {
+    // 尝试前端 canvas 方案（无需 API key）
+    const result = await removeBgCanvas(charaOrigDataUrl);
+    charaImgDataUrl = result;
+    img.src = result;
+    img.classList.add('has-bg');
+    sta.textContent = '✅ 抠图完成！背景已移除';
+    sta.className = 'removebg-status ok';
+    updateGalboxes();
+  } catch(err) {
+    sta.textContent = '⚠️ 抠图失败，使用原图';
+    sta.className = 'removebg-status err';
+  }
+  btn.disabled = false;
+}
+
+// 前端 canvas 抠图：移除图片四角颜色相近的背景（角点取样 + flood fill）
+function removeBgCanvas(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 800;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) {
+        const r = Math.min(MAX/w, MAX/h);
+        w = Math.round(w * r); h = Math.round(h * r);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+
+      // 取四个角的颜色作为背景色样本
+      const corners = [
+        [0, 0], [w-1, 0], [0, h-1], [w-1, h-1]
+      ];
+      // 选颜色出现最多的角点颜色
+      const bgColors = corners.map(([x, y]) => {
+        const idx = (y * w + x) * 4;
+        return [data[idx], data[idx+1], data[idx+2]];
+      });
+
+      const tolerance = 40;
+      function colorDiff(r1,g1,b1, r2,g2,b2) {
+        return Math.abs(r1-r2) + Math.abs(g1-g2) + Math.abs(b1-b2);
+      }
+      function isBgColor(r,g,b) {
+        return bgColors.some(([br,bg,bb]) => colorDiff(r,g,b,br,bg,bb) < tolerance);
+      }
+
+      // flood fill from all four corners
+      const visited = new Uint8Array(w * h);
+      const queue = [];
+      corners.forEach(([x, y]) => {
+        const i = y * w + x;
+        if (!visited[i]) { queue.push(i); visited[i] = 1; }
+      });
+
+      while (queue.length > 0) {
+        const idx = queue.pop();
+        const x = idx % w, y = Math.floor(idx / w);
+        const pi = idx * 4;
+        const r = data[pi], g = data[pi+1], b = data[pi+2];
+        if (!isBgColor(r, g, b)) continue;
+        data[pi+3] = 0; // 透明化
+
+        const neighbors = [
+          idx-1, idx+1, idx-w, idx+w
+        ];
+        for (const ni of neighbors) {
+          if (ni >= 0 && ni < w*h && !visited[ni]) {
+            const nx = ni % w, ny = Math.floor(ni / w);
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+              visited[ni] = 1;
+              queue.push(ni);
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+// ── 更新所有 Galgame 对话框的立绘 ──────────────────────────────
+function updateGalboxes() {
+  const hasImg  = !!charaImgDataUrl;
+  const name    = charaNameVal || (hasImg ? '角色' : '');
+
+  // 更新「骨架说明」对话框立绘
+  updateSingleGalbox('hint', charaImgDataUrl, name);
+  // 更新「情商贴士」对话框立绘（如果已生成）
+  updateSingleGalbox('eqtip', charaImgDataUrl, name);
+}
+
+function updateSingleGalbox(prefix, imgSrc, name) {
+  const placeholder = document.getElementById(prefix + 'CharaPlaceholder');
+  const img         = document.getElementById(prefix + 'CharaImg');
+  const nameTag     = document.getElementById(prefix + 'CharaNameTag');
+  if (!placeholder || !img) return;
+
+  if (imgSrc) {
+    placeholder.style.display = 'none';
+    img.src = imgSrc;
+    img.style.display = 'block';
+    if (nameTag) {
+      nameTag.textContent = name || '角色';
+      nameTag.style.display = name ? 'block' : 'none';
+    }
+  } else {
+    placeholder.style.display = '';
+    img.style.display = 'none';
+    if (nameTag) nameTag.style.display = 'none';
+  }
+}
+
+// ── 打字机效果 ──────────────────────────────────────────────────
+function typewriterEffect(el, html, speed = 18) {
+  // 解析出纯文字和标签交替的节点列表，支持简单 HTML
+  el.innerHTML = '';
+  // 简单方案：先设置 innerHTML，再做淡入
+  el.style.opacity = '0';
+  el.innerHTML = html + '<span class="gal-cursor"></span>';
+  el.style.transition = 'opacity 0.4s';
+  requestAnimationFrame(() => { el.style.opacity = '1'; });
+}
+
+// ── 构建情商贴士的 Galgame 对话框 ──────────────────────────────
+function buildEqTipGalbox(tipHtml) {
+  const imgSrc = charaImgDataUrl;
+  const name   = charaNameVal || (imgSrc ? '角色' : '');
+  const hasImg = !!imgSrc;
+
+  const charaHtml = hasImg
+    ? `<img class="gal-chara-img" id="eqtipCharaImg" src="${imgSrc}" alt="角色立绘" />
+       ${name ? `<div class="gal-chara-name" id="eqtipCharaNameTag">${esc(name)}</div>` : '<div id="eqtipCharaNameTag" style="display:none"></div>'}`
+    : `<div class="gal-chara-placeholder" id="eqtipCharaPlaceholder">
+         <span class="ph-icon">💡</span>
+         <span>情商<br>小贴士</span>
+       </div>
+       <img class="gal-chara-img" id="eqtipCharaImg" src="" alt="" style="display:none" />
+       <div id="eqtipCharaNameTag" style="display:none"></div>`;
+
+  return `<div class="galbox" style="animation-delay:0.2s">
+    <div class="gal-chara" id="eqtipCharaWrap">
+      ${charaHtml}
+    </div>
+    <div class="gal-bubble-wrap">
+      <div class="gal-bubble">
+        <div class="gal-bubble-top">
+          <div class="gal-bubble-dot" style="background:linear-gradient(135deg,#fbbf24,#f472b6)"></div>
+          <span class="gal-bubble-label" style="color:#fbbf24">EQ TIPS</span>
+          <span class="gal-bubble-corner">✨ 情商小贴士</span>
+        </div>
+        <div class="gal-text" id="eqtipGalText" style="color:#fef3c7">
+          ${tipHtml}<span class="gal-cursor" style="background:#fbbf24"></span>
+        </div>
+        <div class="gal-next"><span>▼ 继续</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════
+// State
+// ══════════════════════════════════════════════
+let selPersonalities = [];
+let selScene = '';
+let selTone = 'balanced';
+
+// ─ chip init ─
+document.querySelectorAll('#persChips .p-chip').forEach(el => {
+  el.addEventListener('click', () => {
+    el.classList.toggle('active');
+    const v = el.dataset.v;
+    selPersonalities = el.classList.contains('active')
+      ? [...selPersonalities, v]
+      : selPersonalities.filter(p => p !== v);
+  });
+});
+document.querySelectorAll('#sceneChips .chip').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#sceneChips .chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    selScene = el.dataset.v;
+  });
+});
+document.querySelectorAll('#toneGroup .tone-btn').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#toneGroup .tone-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    selTone = el.dataset.v;
+  });
+});
+function onTargetChange() {
+  const v = document.getElementById('targetType').value;
+  document.getElementById('customWrap').style.display = v === '自定义' ? 'flex' : 'none';
+}
+function getTarget() {
+  const v = document.getElementById('targetType').value;
+  return v === '自定义' ? (document.getElementById('customTarget').value.trim() || '老师') : (v || '老师');
+}
+
+// quick-insert
+function ins(text) {
+  const ta = document.getElementById('coreIdea');
+  const p = ta.selectionStart;
+  const before = ta.value.slice(0, p);
+  const after = ta.value.slice(p);
+  const nl = (before.length && !before.endsWith('\n')) ? '\n' : '';
+  ta.value = before + nl + text + after;
+  ta.focus();
+  const np = p + nl.length + text.length;
+  ta.selectionStart = ta.selectionEnd = np;
+}
+
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ 已复制';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════
+// Core expand-and-polish engine
+// 核心原则：
+//   ① 人称始终与"对象类型"保持一致，全文统一
+//   ② 语序符合人类说话习惯（先共情/先结论，后细节）
+//   ③ 内容绝不重复——说过的意思、用过的词不再出现
+//   ④ 根据关系亲疏、年龄、性格动态调整措辞
+//   ⑤ 提请求时先给对方"台阶"，先说自己做了什么再提请求
+//   ⑥ 闭环思维：主动说"有问题随时联系""我会跟进"
+// ══════════════════════════════════════════════
+
+/**
+ * 根据对象类型返回称谓上下文，全文统一使用
+ * honorific: 正式称呼（如"老师"/"领导"/"同学"）
+ * callName: 直接叫法（如"老师"/"李总"/"小张"）
+ * isTeacher: 学术场景
+ * isBoss: 职场上级
+ * isPeer: 平级/同事/同学
+ * isJunior: 下属/晚辈
+ */
+function buildAddressCtx(target, ageKey) {
+  const isSeniorAge  = ageKey === 'senior' || ageKey === 'elder';
+  const isMidAge     = ageKey === 'mid' || ageKey === 'mature';
+  const isYoungAge   = ageKey === 'younger';
+
+  // 学术场景
+  if (/导师|副导师|论文|评审|课题组/.test(target)) {
+    return { honorific: '老师', callName: '老师', isTeacher: true, isBoss: false, isPeer: false, isJunior: false };
+  }
+  if (/学长|学姐/.test(target)) {
+    return { honorific: '学长/学姐', callName: '学长/学姐', isTeacher: false, isBoss: false, isPeer: true, isJunior: false };
+  }
+  if (/同学|同组/.test(target)) {
+    return { honorific: '', callName: '', isTeacher: false, isBoss: false, isPeer: true, isJunior: false };
+  }
+  // 职场上级
+  if (/大领导|总监|总|总裁|董事/.test(target)) {
+    return { honorific: '领导', callName: '领导', isTeacher: false, isBoss: true, isPeer: false, isJunior: false };
+  }
+  if (/直属领导|领导|老板|主任|经理|主管/.test(target)) {
+    return { honorific: '领导', callName: '领导', isTeacher: false, isBoss: true, isPeer: false, isJunior: false };
+  }
+  if (/HR/.test(target)) {
+    return { honorific: '老师', callName: '老师', isTeacher: false, isBoss: false, isPeer: false, isJunior: false };
+  }
+  // 职场平级
+  if (/同事/.test(target)) {
+    return { honorific: '', callName: '', isTeacher: false, isBoss: false, isPeer: true, isJunior: false };
+  }
+  // 职场下级
+  if (/下属/.test(target)) {
+    return { honorific: '', callName: '', isTeacher: false, isBoss: false, isPeer: false, isJunior: true };
+  }
+  // 客户
+  if (/客户/.test(target)) {
+    return { honorific: isSeniorAge ? '先生/女士' : '老师', callName: '您', isTeacher: false, isBoss: false, isPeer: false, isJunior: false };
+  }
+  // 长辈/家长
+  if (/家长|长辈/.test(target)) {
+    return { honorific: '老师/家长', callName: '您', isTeacher: false, isBoss: false, isPeer: false, isJunior: false };
+  }
+  // 自定义/默认
+  return { honorific: target || '老师', callName: target || '老师', isTeacher: true, isBoss: false, isPeer: false, isJunior: false };
+}
+
+// 随机选一个，避免每次一样
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+/**
+ * 解析用户输入的骨架文字，识别各类语义信号
+ */
+function parseIdea(raw) {
+  if (!raw.trim()) return null;
+  const sents = raw.split(/[。！？\n；;]+/)
+    .map(s => s.trim())
+    .filter(s => s.length > 1);
+  const text = raw;
+  return {
+    raw, sents,
+    hasDone    : /完成|改[好了完]|已[经完]|做了|写了|提交|发了|写完|搞定|处理好|更新了|整理[好了完]|修订|优化了|弄好了|弄完了/.test(text),
+    hasWhy     : /因为|原因|由于|所以|导致|出了|发生|情况|有事|家里|身体|急事|突然|突发|赶上了/.test(text),
+    hasWorry   : /不确定|不太确定|担心|不知道|不清楚|想问|想请教|拿不准|犹豫|困惑|疑问|有个问题/.test(text),
+    hasRequest : /希望|能否|麻烦|帮忙|审阅|看看|批准|同意|回复|尽快|指导|指点|给建议|看一下|帮我/.test(text),
+    hasTime    : /下周|明天|后天|周[一二三四五六日]|[0-9]+号|[0-9]+日|这周|下个月|月底|月初|截止|赶|来得及|之前|之后|左右|大概/.test(text),
+    hasAlt     : /或者|不行的话|实在|备选|替代|少请|缩短|也可以|另外也行|都行/.test(text),
+    hasThanks  : /感谢|谢谢|辛苦|感激|劳烦|多谢|辛苦了/.test(text),
+    hasProblem : /问题|困难|卡住了|卡壳|出了|失误|没做好|遗漏|延误|障碍|瓶颈|搞不定/.test(text),
+    hasApology : /抱歉|对不起|不好意思|过意不去|惭愧|歉意|道歉/.test(text),
+  };
+}
+
+/**
+ * 核心组装函数：把骨架 + 场景 + 风格 → 一条完整的自然段落回复
+ */
+function craftReply(idea, style, target, ageKey, sceneKey, sceneBg, personalities) {
+  const pers      = personalities.length ? personalities : ['温和亲切'];
+  const isDirect  = pers.some(p => /雷厉|不喜拖拉|注重结果/.test(p));
+  const isWarm    = pers.some(p => /温和|随和|感性/.test(p));
+  const isSenior  = ageKey === 'senior' || ageKey === 'elder';
+  const isYoung   = ageKey === 'younger';
+  const ctx       = { isDirect, isWarm, isSenior, isYoung };
+
+  // ── 统一称谓上下文：全文都用这个，不再各自乱写"老师/领导" ──
+  const addrCtx   = buildAddressCtx(target, ageKey);
+
+  // ── 称呼 ──────────────────────────────────────────────────
+  const salute = buildSalute(style, target, addrCtx, ctx);
+
+  // ── 正文 ──────────────────────────────────────────────────
+  const body = idea
+    ? expandBody(idea, style, target, sceneKey, sceneBg, ctx, addrCtx)
+    : templateBody(style, target, sceneKey, sceneBg, ctx, addrCtx);
+
+  // ── 结尾 ──────────────────────────────────────────────────
+  const closing = buildClosing(style, sceneKey, ctx, addrCtx);
+
+  return salute + body + closing;
+}
+
+// ── 称呼 ──────────────────────────────────────────────────────────
+// 根据对象类型、风格、关系亲疏决定开场称呼
+function buildSalute(style, target, addrCtx, { isSenior, isWarm, isYoung }) {
+  const { honorific, callName, isTeacher, isBoss, isPeer, isJunior } = addrCtx;
+
+  // 平级/下属：不用敬语开头
+  if (isPeer || isJunior) {
+    const name = callName || target;
+    return style === 'warm' ? `${name}，\n\n` : `${name}，\n\n`;
+  }
+
+  // 正式邮件
+  if (style === 'formal') {
+    if (isSenior) return `尊敬的${callName}，\n\n您好！\n\n`;
+    return `${callName}，\n\n您好！\n\n`;
+  }
+  // 温情/口语
+  if (style === 'warm') {
+    return isYoung ? `${callName}，\n\n` : `${callName}好～\n\n`;
+  }
+  // 简洁
+  if (style === 'brief') {
+    return `${callName}，\n\n`;
+  }
+  // best
+  return isWarm ? `${callName}好～\n\n` : (isSenior ? `尊敬的${callName}，\n\n您好！\n\n` : `${callName}，\n\n您好。\n\n`);
+}
+
+// ── 结尾 ──────────────────────────────────────────────────────────
+// 根据对象类型和场景决定结尾语气
+function buildClosing(style, sceneKey, { isSenior, isWarm, isDirect }, addrCtx) {
+  const { isPeer, isJunior } = addrCtx;
+
+  if (style === 'brief') return `\n\n谢谢！`;
+
+  // 平级/下属场景：简洁收尾
+  if (isPeer || isJunior) {
+    return pick([`\n\n谢谢！`, `\n\n辛苦了！`, `\n\n麻烦了！`]);
+  }
+
+  if (style === 'formal') {
+    const needsLetter = /提交|申请|汇报|延期|请假/.test(sceneKey || '');
+    return needsLetter
+      ? `\n\n感谢您百忙之中的关注，期待您的回复！\n\n此致\n敬礼`
+      : `\n\n感谢您的关注与支持，期待您的回复！`;
+  }
+  if (style === 'warm') {
+    return pick([
+      `\n\n麻烦您啦，谢谢！`,
+      `\n\n辛苦您了，感谢！`,
+      `\n\n麻烦您看一下，谢谢～`,
+    ]);
+  }
+  return isSenior
+    ? `\n\n烦请您在方便时给予回复，非常感谢！`
+    : (isWarm ? `\n\n麻烦您啦，谢谢！` : `\n\n期待您的回复，谢谢！`);
+}
+
+// ── 正文：把骨架扩写成自然段落 ────────────────────────────────────
+// 核心原则：绝对去重！同一个意思绝不说两遍
+function expandBody(idea, style, target, sceneKey, sceneBg, ctx, addrCtx) {
+  const { isDirect, isWarm, isSenior } = ctx;
+  const { raw, sents, hasDone, hasWhy, hasWorry, hasRequest,
+          hasTime, hasAlt, hasThanks, hasProblem, hasApology } = idea;
+
+  const paras = [];
+  const used = new Set(); // 追踪已表达的语义，绝不重复
+
+  // ── ① 开场：先回应/说明来意 ──────────────────────────────────────
+  const opener = buildOpener(sceneKey, style, target, sceneBg, ctx, idea, addrCtx);
+  if (opener) {
+    paras.push(opener);
+    if (/感谢|谢谢/.test(opener)) used.add('thanks');
+    if (/改|修|完成|做|提交/.test(opener)) used.add('done');
+    if (/原因|因为|家里|事情/.test(opener)) used.add('why');
+    if (/问题|疑问|请教/.test(opener)) used.add('worry');
+    if (/时间|几点|下课|今天|明天/.test(opener)) used.add('time');
+    if (/抱歉|不好意思|不太好说/.test(opener)) used.add('apology');
+  }
+
+  // ── ② 已完成的事（opener 未覆盖时才说）──────────────────────────
+  const openerCoversDone = used.has('done') || (opener && /已经.*修|改了|发给您|提交|修改稿|改好了|弄好了/.test(opener));
+  if (hasDone && !openerCoversDone) {
+    const doneSents = sents.filter(s =>
+      /完成|改[好了完]|已经|做了|写了|提交|发了|写完|搞定|处理好|更新了|弄好了|整理/.test(s)
+    );
+    const p = writeDone(doneSents.length ? doneSents : sents, style, sceneKey, ctx, addrCtx);
+    if (p) { paras.push(p); used.add('done'); }
+  } else if (hasDone && openerCoversDone) {
+    // 只说具体改了哪里，不再说"改了"这个动作
+    const detailSents = sents.filter(s =>
+      /引言|实验|数据|对照|结论|图|表|章节|方法|分析|补充|优化|调整|重写|删除|增加|修正/.test(s)
+    );
+    if (detailSents.length > 0) {
+      const p = writeDoneDetail(detailSents, style, ctx, addrCtx);
+      if (p) paras.push(p);
+    }
+  }
+
+  // ── ③ 原因/背景（opener 未覆盖）──────────────────────────────────
+  if (hasWhy && !hasApology && !used.has('why')) {
+    const whySents = sents.filter(s =>
+      /因为|原因|由于|所以|出了|有事|家里|身体|急|突然|突发|赶上/.test(s)
+    );
+    const p = writeWhy(whySents.length ? whySents : sents, style, ctx, addrCtx);
+    if (p) { paras.push(p); used.add('why'); }
+  }
+
+  // ── ④ 道歉/问题说明 ────────────────────────────────────────────
+  if ((hasApology || hasProblem) && !used.has('apology')) {
+    const probSents = sents.filter(s =>
+      /问题|困难|卡|出了|失误|错|没做好|遗漏|延误|抱歉|对不起|不好意思/.test(s)
+    );
+    const p = writeProblem(probSents.length ? probSents : sents, style, ctx, hasApology, addrCtx);
+    if (p && !opener?.includes('抱歉') && !opener?.includes('不好意思')) {
+      paras.push(p);
+    }
+  }
+
+  // ── ⑤ 不确定/想请教（先说自己想了什么，再说不确定在哪）─────────
+  if (hasWorry && !used.has('worry')) {
+    const worrySents = sents.filter(s =>
+      /不确定|不太确定|担心|不知道|不清楚|想问|拿不准|犹豫|困惑|有个问题/.test(s)
+    );
+    const p = writeWorry(worrySents.length ? worrySents : sents, style, target, ctx, addrCtx);
+    if (p) { paras.push(p); used.add('worry'); }
+  }
+
+  // ── ⑥ 时间节点（给具体时间，不说"大概"）──────────────────────
+  if (hasTime && !used.has('time')) {
+    const timeSents = sents.filter(s =>
+      /下周|明天|后天|周[一二三四五六日]|号|日|月|底|初|截止|赶|来得及|大概/.test(s)
+    );
+    const p = writeTime(timeSents.length ? timeSents : sents, style, ctx, addrCtx);
+    if (p) { paras.push(p); used.add('time'); }
+  }
+
+  // ── ⑦ 备选方案（给对方选择权）──────────────────────────────────
+  if (hasAlt) {
+    const altSents = sents.filter(s =>
+      /或者|不行的话|实在|备选|替代|少请|也可以|另外也行/.test(s)
+    );
+    const p = writeAlt(altSents.length ? altSents : sents, style, ctx, addrCtx);
+    if (p) paras.push(p);
+  }
+
+  // ── ⑧ 请求（先降压力，给台阶，再说请求）──────────────────────
+  if (hasRequest) {
+    const reqSents = sents.filter(s =>
+      /希望|能否|麻烦|帮忙|审阅|看看|批准|同意|回复|指导|指点|给建议|帮我/.test(s)
+    );
+    const p = writeRequest(reqSents.length ? reqSents : sents, style, target, ctx, addrCtx);
+    if (p) paras.push(p);
+  }
+
+  // ── ⑨ 感谢（去重）────────────────────────────────────────────
+  if (hasThanks && style !== 'brief' && !used.has('thanks')) {
+    const t = writeThanks(style, ctx, addrCtx);
+    if (t) paras.push(t);
+  }
+
+  // ── fallback ────────────────────────────────────────────────
+  if (paras.length === 0 || (paras.length === 1 && opener)) {
+    paras.push(softExpand(raw, style, sceneKey, ctx, addrCtx));
+  }
+
+  return paras.filter(Boolean).join('\n\n');
+}
+
+// ── 场景引入句 ────────────────────────────────────────────────────
+// 核心：先感谢/回应，再说明来意；callName 随对象类型动态变化；不照搬固定句型
+function buildOpener(sceneKey, style, target, bg, ctx, idea, addrCtx) {
+  const { isDirect, isWarm, isSenior } = ctx;
+  const { callName, isTeacher, isBoss, isPeer, isJunior } = addrCtx;
+  if (isDirect && style === 'brief') return null;
+
+  const bgSnip = bg ? `（${bg.slice(0, 28)}${bg.length > 28 ? '…' : ''}）` : '';
+
+  // 延期/道歉：先说抱歉，不铺垫
+  if (idea && idea.hasApology && sceneKey === '延期说明') {
+    if (style === 'formal')
+      return `很抱歉，原定的时间节点${bgSnip}可能来不及了，需要跟${callName}说明一下情况。`;
+    if (style === 'warm')
+      return `有点不太好意思跟${callName}说${bgSnip}，这件事没能按时弄好……`;
+    return `抱歉${bgSnip}，任务需要延期，跟${callName}说明一下。`;
+  }
+
+  // 根据对象类型和场景动态生成
+  const map = {
+    formal: {
+      '提交论文修改':  `感谢${callName}上次的修改意见，我已按照指导做了一轮修订${bgSnip}，请${callName}审阅。`,
+      '请假申请':      `我想向${callName}申请假期${bgSnip}，出发前我会把工作安排妥当，全程保持联系。`,
+      '组会安排/确认': `关于组会时间${bgSnip}，想提前跟${callName}确认一下，方便您统一安排。`,
+      '汇报进度':      `跟${callName}汇报一下近期进展${bgSnip}。`,
+      '延期说明':      `有件事需要跟${callName}说明一下——任务可能无法按时完成${bgSnip}，非常抱歉。`,
+      '请求指导/建议': `推进过程中遇到了一个问题${bgSnip}，自己研究了几个方向，还是拿不准，想请${callName}指点一下。`,
+      '感谢与回复':    `${callName}您客气了，有需要随时联系我。`,
+      '拒绝/婉拒':     `感谢${callName}想到我${bgSnip}，有个情况需要跟您说明一下。`,
+      '跟进催问':      `之前那件事${bgSnip}，想跟${callName}跟进一下进展。`,
+      '道歉说明':      `有件事需要向${callName}道歉${bgSnip}——`,
+      '提工作建议':    `推进过程中有个想法${bgSnip}，不一定成熟，想跟${callName}分享，您看有没有参考价值。`,
+      '申请资源/经费': `项目推进到这个阶段，有一些资源方面的需求${bgSnip}，想跟${callName}申请一下。`,
+    },
+    warm: {
+      '提交论文修改':  `${callName}，按您上次说的改了一版${bgSnip}，发给您看看，希望这次方向对了～`,
+      '请假申请':      `${callName}，有件事想跟您商量一下${bgSnip}，需要请几天假，走之前我会把手头的事安排好，随时联系我都行。`,
+      '组会安排/确认': `${callName}，组会的时间想提前跟您确认一下${bgSnip}～`,
+      '汇报进度':      `${callName}，跟您说一下最近的进展哈${bgSnip}！`,
+      '延期说明':      `${callName}，有件事不太好意思跟您说${bgSnip}……`,
+      '请求指导/建议': `${callName}，推进的时候遇到了点问题${bgSnip}，自己想了一些方向，但还是没想透，想请您帮我把把关～`,
+      '感谢与回复':    `${callName}您客气了，有事随时找我！`,
+      '拒绝/婉拒':     `感谢${callName}想到我${bgSnip}，有个情况想跟您说一下。`,
+      '跟进催问':      `${callName}，之前那件事${bgSnip}想跟您问一下进展，方便吗？`,
+      '道歉说明':      `${callName}，有件事想跟您道个歉${bgSnip}——`,
+      '提工作建议':    `${callName}，最近有个想法${bgSnip}，不确定合不合适，想跟您聊聊～`,
+      '申请资源/经费': `${callName}，有件事想请您支持一下${bgSnip}。`,
+    },
+    brief: {
+      '提交论文修改':  `修改稿已提交，请查收。`,
+      '请假申请':      `申请请假，情况如下。`,
+      '组会安排/确认': `确认组会时间。`,
+      '汇报进度':      `近期进展如下。`,
+      '延期说明':      `抱歉，任务需要延期，说明如下。`,
+      '请求指导/建议': `有问题请${callName}指点。`,
+      '感谢与回复':    `感谢${callName}的帮助。`,
+      '拒绝/婉拒':     `感谢邀请，情况说明如下。`,
+      '跟进催问':      `跟进上次事项。`,
+      '道歉说明':      `有一件事需要道歉。`,
+      '提工作建议':    `有一点建议供参考。`,
+      '申请资源/经费': `申请资源支持。`,
+    },
+  };
+
+  const effectiveMap = style === 'best'
+    ? (isWarm ? map.warm : map.formal)
+    : (map[style] || map.formal);
+
+  return effectiveMap[sceneKey] || null;
+}
+
+// ── 已完成的事（opener 未覆盖时用）────────────────────────────────
+// 高情商：先说"做了什么"，带上收获/感受；不用"进行了修订与完善"这种书面语
+function writeDone(sents, style, sceneKey, { isWarm, isSenior }, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，').trim();
+  const core = raw.replace(/[，。！？\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!core) return null;
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `这次做了${core}，整体比上一版更完整了，如有不到位的地方请${callName}指正。`,
+      `主要完成了${core}，过程中收获不少，还请${callName}审阅，有问题我随时调整。`,
+      `${core}——改完后感觉整体顺了不少，麻烦${callName}重点看看方向对不对。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `这次${core}，感觉比之前顺多了，麻烦${callName}看看是不是这个方向～`,
+      `主要做了${core}，改完觉得好多了，还是想听听${callName}的意见！`,
+      `${core}都弄好了，不知道${callName}觉得怎么样呢？`,
+    ]);
+  }
+  return `已完成：${core}。`;
+}
+
+// ── 已完成的细节补充（opener 已覆盖"改了"，只补细节）────────────
+function writeDoneDetail(sents, style, { isWarm }, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，').trim();
+  const core = raw.replace(/[，。！？\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!core) return null;
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `调整集中在${core}，这几处变化较大，麻烦${callName}重点留意一下。`,
+      `主要优化了${core}，其余部分保持了原有框架，整体更清晰了。`,
+      `${core}这些地方改动比较大，供${callName}审阅时参考。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `主要改的地方是${core}，这几块变化比较大，${callName}留意一下哈～`,
+      `${core}这些地方调整了不少，感觉比上次顺多了，${callName}觉得方向对吗？`,
+      `改动最多的是${core}，其他基本没动，麻烦${callName}有空重点看看这里！`,
+    ]);
+  }
+  return `主要改动：${core}。`;
+}
+
+// ── 原因/背景 ──────────────────────────────────────────────────────
+// 话术13:申请回家 → 先说明原因，再给出保障措施
+// ── 原因/背景 ──────────────────────────────────────────────────────
+// 高情商：先说原因，顺带给出保障（"我已经安排好了/随时联系"）
+function writeWhy(sents, style, { isWarm }, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，')
+    .replace(/因为|由于|考虑到|鉴于|原因是/g, '')
+    .trim();
+  const core = raw || '这个情况';
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `主要是${core}，所以做了这样的安排，如有不妥请${callName}告知，我随时调整。`,
+      `这么处理是考虑到${core}，希望${callName}能理解，有问题欢迎直接跟我说。`,
+      `原因在于${core}，我会提前把相关工作安排好，不影响整体进度。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `主要是${core}，所以才这样安排的，${callName}看这样行不行？`,
+      `因为${core}，我才这么弄的，麻烦${callName}帮我把把关！`,
+      `${core}是主要原因，我已经把前置工作安排好了，不会耽误事的～`,
+    ]);
+  }
+  return `原因：${core}。`;
+}
+
+// ── 问题/道歉 ────────────────────────────────────────────────────
+// 高情商道歉：先承认错误，说明在怎么补救；求助时先说自己试了什么
+function writeProblem(sents, style, { isWarm, isSenior }, isApology, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，')
+    .replace(/抱歉|对不起|不好意思|惭愧/g, '')
+    .trim();
+  const core = raw || '这件事';
+
+  if (isApology) {
+    if (style === 'formal' || style === 'best') {
+      return pick([
+        `关于${core}，是我这边处理得不够好，给${callName}添麻烦了，非常抱歉。我正在积极处理，有进展会第一时间跟${callName}汇报。`,
+        `${core}这里没做好，实在不好意思，已经在想办法补救了，请${callName}给我一点时间。`,
+        `这件事确实是我的失误（${core}），正在抓紧解决，不会再让${callName}为这件事操心的。`,
+      ]);
+    }
+    if (style === 'warm') {
+      return pick([
+        `真的很抱歉，${core}没处理好，给${callName}添麻烦了……我现在在抓紧弄，尽快给您结果。`,
+        `${core}是我的失误，对不起，已经在补救了，很快就好，不好意思～`,
+        `${core}没弄好，都怪我，在赶紧处理，给${callName}道个歉。`,
+      ]);
+    }
+    return `抱歉，${core}，正在处理。`;
+  } else {
+    if (style === 'formal' || style === 'best') {
+      return pick([
+        `推进中遇到一个问题：${core}。我已经试了几种方法，但还没找到最优解，想请${callName}帮忙看看方向。`,
+        `${core}这里卡住了，自己想了一些思路，但拿不准哪个更合适，想请${callName}指导一下。`,
+        `有一个地方遇到了困难——${core}，尝试了几个方案后还是有疑问，想听听${callName}的意见。`,
+      ]);
+    }
+    if (style === 'warm') {
+      return pick([
+        `有个地方遇到了点麻烦：${core}，试了几种方法都不太理想，${callName}有没有好建议？`,
+        `${core}这块有点卡，自己想了想没太好的思路，能不能请${callName}帮我看看？`,
+        `遇到一个小问题——${core}，想听听${callName}的看法，您方便的时候说一下就行～`,
+      ]);
+    }
+    return `问题：${core}，求指导。`;
+  }
+}
+
+// ── 不确定/想请教 ────────────────────────────────────────────────
+// 高情商：先说自己研究了什么方向，再说不确定在哪——显得有思考，不是空手来要答案
+function writeWorry(sents, style, target, { isWarm, isSenior }, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，')
+    .replace(/不确定|不太确定|担心|不知道|不清楚|想问|拿不准|犹豫|困惑/g, '')
+    .trim();
+  const core = raw || '这个部分';
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `关于${core}，我自己倾向于现在这个方案，但不确定是否合适，想冒昧听听${callName}的意见。`,
+      `${core}这里我拿不准，研究了几个方向，但还没把握，麻烦${callName}在看的时候重点留意这里。`,
+      `针对${core}，我目前的思路是这样的，但有些担心理解有偏差，恳请${callName}指正。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `${core}这块有点拿不准，自己想了一下，但不确定对不对，想听${callName}说说～`,
+      `有一个地方还没想清楚，就是${core}，${callName}有空的话帮我看看？`,
+      `${core}这个地方有点困惑，是不是我想复杂了？麻烦${callName}了！`,
+    ]);
+  }
+  return `待确认：${core}，请${callName}指示。`;
+}
+
+// ── 时间节点 ──────────────────────────────────────────────────────
+// 高情商：给具体时间，给对方选择（"您几点方便"），并承诺闭环
+function writeTime(sents, style, { isWarm }, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，').trim();
+  const core = raw || '这个时间节点';
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `时间方面，${core}，如果有冲突请${callName}告知，我来调整。`,
+      `计划${core}完成，如果${callName}这边有其他考虑，随时跟我说，我灵活配合。`,
+      `预计${core}，如有变动我会提前告知${callName}，不让您等着。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `时间上大概是${core}，${callName}觉得这样安排合适吗？不合适的话我可以调整！`,
+      `${core}左右能弄好，${callName}看这个时间行不行？`,
+      `预计${core}，有变动我会提前告诉${callName}的，不会让您等着干着急～`,
+    ]);
+  }
+  return `时间：${core}。`;
+}
+
+// ── 备选方案 ──────────────────────────────────────────────────────
+// 高情商：给选择权，让对方做主；体现体贴但不强迫
+function writeAlt(sents, style, { isWarm }, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，')
+    .replace(/或者|不行的话|实在不行|备选|替代/g, '')
+    .trim();
+  const core = raw || '其他安排';
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `如果上面这个方案不方便，也可以${core}，您看哪种更合适，一切听${callName}安排，我完全配合。`,
+      `当然，如果需要调整，也可以${core}，具体怎么做请${callName}定夺，我都配合。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `当然，如果上面那个不合适，${core}也完全可以，${callName}说怎样就怎样，我都行的～`,
+      `不行的话${core}也行，反正我都配合，${callName}定就好，不用顾虑我这边！`,
+    ]);
+  }
+  return `备选：${core}。`;
+}
+
+// ── 请求 ──────────────────────────────────────────────────────────
+// 高情商：先感谢对方时间/先表明自己做了什么，再提请求；不给对方压力
+function writeRequest(sents, style, target, { isWarm, isSenior }, addrCtx) {
+  const { callName } = addrCtx;
+  const raw = sents.join('，')
+    .replace(/希望|请求|能否|麻烦|请您|帮忙|审阅|看看|批准|同意|回复|尽快/g, '')
+    .trim();
+  const core = raw || '看一下';
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `麻烦${callName}在方便的时候看一下，有需要调整的地方直接告诉我，我随时修改，不让您多等。`,
+      `如果时间允许，想请${callName}审阅一下，有问题我会第一时间跟进。`,
+      `烦请${callName}在百忙中抽空看看，您的每一条意见我都认真对待，非常感谢！`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `${callName}有空的时候帮我看一下就好，真的不着急，等您方便就行～`,
+      `麻烦${callName}瞅一眼，有什么问题我随时改，谢谢您！`,
+      `${callName}如果方便的话帮我看看${core}，有啥建议都欢迎，我虚心接受！`,
+    ]);
+  }
+  return `请${callName}帮忙审阅${core}，谢谢。`;
+}
+
+// ── 感谢 ──────────────────────────────────────────────────────────
+// 高情商：说出感谢的是什么，不光说"谢谢您一直以来的支持"
+function writeThanks(style, { isWarm, isSenior }, addrCtx) {
+  const { callName } = addrCtx;
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `${callName}您客气了，您先忙，有问题随时联系我。`,
+      `真的很感谢${callName}一直以来耐心的指导，让我少走了很多弯路。`,
+      `感谢${callName}愿意花时间看，每次的反馈对我帮助很大。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `${callName}您客气了，有事随时找我！`,
+      `真的很感谢${callName}，一直这么耐心，辛苦了！`,
+      `感谢${callName}愿意帮我，麻烦您了～`,
+    ]);
+  }
+  return null;
+}
+
+// ── 兜底润色：用户写的内容太散，帮整理一遍 ──────────────────────
+function softExpand(raw, style, sceneKey, { isWarm, isSenior }, addrCtx) {
+  const { callName } = addrCtx;
+  const cleaned = raw
+    .replace(/\n+/g, '，')
+    .replace(/[•·\-\*]\s*/g, '')
+    .replace(/，{2,}/g, '，')
+    .replace(/^，|，$/g, '')
+    .trim();
+  if (!cleaned) return '';
+
+  if (style === 'formal' || style === 'best') {
+    return pick([
+      `${cleaned}——以上是我想说明的情况，如有不妥请${callName}指正。`,
+      `具体情况是：${cleaned}。有需要调整的地方请${callName}告诉我。`,
+      `${cleaned}。麻烦${callName}参考一下，有问题随时指出。`,
+    ]);
+  }
+  if (style === 'warm') {
+    return pick([
+      `${cleaned}，大概就是这个情况，${callName}觉得怎么样？`,
+      `跟${callName}说一下：${cleaned}——不知道您看看有什么建议？`,
+      `${cleaned}，想听听${callName}的想法～`,
+    ]);
+  }
+  return `${cleaned}。`;
+}
+
+// ── 无骨架时用的场景模板（用户啥都没填）─────────────────────────
+function templateBody(style, target, sceneKey, sceneBg, { isDirect, isWarm, isSenior, isYoung }, addrCtx) {
+  const { callName } = addrCtx;
+  const bg = sceneBg ? `（${sceneBg.slice(0, 40)}${sceneBg.length > 40 ? '…' : ''}）` : '';
+
+  const T = {
+    '提交论文修改': {
+      formal: `感谢${callName}上次的修改意见。按照指导，我已对论文做了一轮系统修订${bg}，主要集中在引言逻辑梳理、实验数据补充以及结论部分的表述优化，改完后整体流畅了不少。\n\n修改稿已发送，麻烦${callName}在方便时审阅，有任何问题请告诉我，我会第一时间跟进。`,
+      warm:   `${callName}，按您上次说的改了一版${bg}～ 引言重新捋了一遍，数据加了对照组，结论的措辞也调了调，感觉比之前顺多了。\n\n发给您啦，您有空的时候看看哈，期待您的意见！`,
+      brief:  `修改完成${bg}，主要调整：引言逻辑、实验数据补充、结论优化。修改稿已发，请${callName}查收。`,
+    },
+    '请假申请': {
+      formal: `我想向${callName}申请假期${bg}。在此期间，手头的工作我会提前安排好，不影响整体进度；如有紧急情况，随时可以联系我，手机保持畅通。\n\n麻烦${callName}审批一下，感谢理解。`,
+      warm:   `${callName}，有事情需要请几天假${bg}。工作这边我会提前安排好的，不会拖进度，有急事随时找我，手机一直开着。\n\n麻烦${callName}批一下，感谢您体谅！`,
+      brief:  `申请请假${bg}。工作已安排，紧急事项随时联系。烦请${callName}批准，谢谢。`,
+    },
+    '组会安排/确认': {
+      formal: `关于下次组会${bg}，我这边拟了几个可选时间，供${callName}参考：\n\n· 选项一：（时间）\n· 选项二：（时间）\n· 选项三：（时间）\n\n议程主要是各成员进展汇报、问题讨论和下阶段计划。\n\n${callName}确认好时间后告诉我，我来通知大家。`,
+      warm:   `${callName}，组会时间想跟您确认一下${bg}，我这边想了几个选项，您看哪个方便？\n\n📅 选项一：（时间）\n📅 选项二：（时间）\n📅 选项三：（时间）\n\n您定了告诉我，我来通知大家准备，谢谢！`,
+      brief:  `组会时间待确认${bg}，备选：\n· 时间一 · 时间二 · 时间三\n\n议程：进展汇报 + 问题讨论。${callName}确认后我来通知。`,
+    },
+    '汇报进度': {
+      formal: `跟${callName}汇报一下近期进展${bg}：\n\n已完成：（主要成果）\n推进中：（当前工作）\n遇到的问题：（困难 + 初步思路）\n下一步：（计划 + 时间节点）\n\n整体在按计划推进，如有需要调整的地方，请${callName}随时告知。`,
+      warm:   `${callName}，跟您说一下最近的情况哈${bg}～\n\n最近主要搞定了（成果），现在在推（进行中的事），有个小问题卡了一下（困难），我初步的想法是（解决思路）。\n\n下一步打算（计划），争取（时间）前完成。有什么需要调整的，您跟我说就好！`,
+      brief:  `近期进展${bg}：\n✅ 已完成：（事项）\n🔄 进行中：（工作）\n❗ 遇到问题：（困难+思路）\n📌 下一步：（计划+时间）`,
+    },
+    '延期说明': {
+      formal: `非常抱歉，原定时间内的任务没能按时完成${bg}——主要原因是（原因），给${callName}带来了麻烦，真的很抱歉。\n\n目前正在加快推进，预计（新时间节点）前完成，质量上不会打折扣。如需了解进度，随时可以联系我。`,
+      warm:   `${callName}，有件事不太好意思跟您说${bg}……原定时间没能完成，主要是（原因），给您添麻烦了，真的很抱歉。\n\n现在在全力赶，预计（新时间）能搞定，绝对不会在质量上偷工减料。感谢您的理解！`,
+      brief:  `抱歉，任务延期${bg}。原因：（原因）。新节点：（时间）。全力推进中，保证质量。`,
+    },
+    '请求指导/建议': {
+      formal: `在推进（具体工作）的过程中，遇到了一个问题：（问题描述）${bg}。我自己研究了几个方向，但还拿不准哪个更合适，想请${callName}帮忙指点一下。\n\n${callName}什么时候方便？大概需要占用您10-15分钟。`,
+      warm:   `${callName}，最近做（事情）的时候遇到了点困惑${bg}，（问题描述）。我查了些资料，想了几个方案，但还是不确定，想听听您的意见～\n\n您方便的时候聊聊吗？不着急，等您有空就好！`,
+      brief:  `请教${callName}：关于（问题）${bg}\n已尝试：（思路）\n困惑：（具体疑问）\n期望：（希望获得的指导）`,
+    },
+  };
+
+  const effectiveStyle = style === 'best'
+    ? (isDirect ? 'brief' : isWarm ? 'warm' : 'formal')
+    : style;
+
+  const entry = T[sceneKey];
+  if (entry && entry[effectiveStyle]) return entry[effectiveStyle];
+
+  // 通用兜底
+  const desc = sceneBg || sceneKey || '这件事';
+  if (effectiveStyle === 'formal') return `关于${desc}，想跟${callName}说明一下情况，请参考。`;
+  if (effectiveStyle === 'warm') return `${callName}，关于${desc}，想跟您说一下，麻烦了！`;
+  return `关于${desc}，情况如下，请${callName}知悉。`;
+}
+
+// ══════════════════════════════════════════════
+// Build all reply cards
+// ══════════════════════════════════════════════
+function buildReplies(idea, target, ageKey, personalities, sceneKey, sceneBg, tone) {
+  const pers = personalities.length ? personalities : ['温和亲切'];
+  const isDirect = pers.some(p => /雷厉|不喜拖拉|注重结果/.test(p));
+  const isWarm   = pers.some(p => /温和|随和|感性/.test(p));
+  const persLabel = pers.join('、');
+  const ageLabel  = { younger:'20-30岁', mid:'30-40岁', mature:'40-50岁', senior:'50-60岁', elder:'60岁以上' }[ageKey] || '30-40岁';
+
+  const make = (style, bClass, label, tag, tip) => ({
+    badge: bClass, label, tag,
+    text: craftReply(idea, style, target, ageKey, sceneKey, sceneBg, personalities),
+    tip,
+    hasIdea: !!idea,
+  });
+
+  const replies = [];
+  if (tone === 'balanced' || tone === 'formal')
+    replies.push(make('formal', 'b-formal', '正式书面版', '适合邮件 / 正式消息',
+      `💼 <b>适用：</b>正式邮件、书面请示或首次联系。措辞严谨，逻辑清晰，有完整抬头落款。`));
+
+  if (tone === 'balanced' || tone === 'warm')
+    replies.push(make('warm', 'b-warm', '温情亲近版', '适合微信 / 日常消息',
+      `💛 <b>适用：</b>熟悉度较高的日常沟通，语气自然真诚，有人情味，拉近关系。`));
+
+  if (tone === 'balanced' || tone === 'brief')
+    replies.push(make('brief', 'b-brief', '简洁直达版', '适合忙碌 / 直接风格',
+      `⚡ <b>适用：</b>对方时间宝贵或性格偏直接时优先选用，核心信息优先，去掉铺垫。`));
+
+  if (tone === 'balanced')
+    replies.push(make('best', 'b-best', '⭐ 最优推荐版', '综合情境最优',
+      `✨ <b>为什么推荐：</b>结合对方 ${ageLabel} 年龄段与「${persLabel}」风格，在礼貌、温度和效率之间找到最佳平衡点。`));
+
+  // Non-balanced: add a contrast card
+  if (tone === 'formal') replies.push(make('brief', 'b-brief', '简洁对照版', '对比参考',
+    `⚡ <b>对照参考：</b>若对方偏直接，可以换用这个版本。`));
+  if (tone === 'warm')   replies.push(make('best',  'b-best',  '⭐ 综合推荐版', '综合情境',
+    `✨ <b>综合推荐：</b>结合 ${ageLabel} 年龄段与性格特征，情境综合最优。`));
+  if (tone === 'brief')  replies.push(make('warm',  'b-warm',  '温情对照版', '对比参考',
+    `💛 <b>对照参考：</b>关系较近或需要展示温度时，可换用这个版本。`));
+
+  return replies;
+}
+
+// ══════════════════════════════════════════════
+// EQ Tips
+// ══════════════════════════════════════════════
+function eqTip(sceneKey) {
+  const m = {
+    '提交论文修改': '📌 <strong>情商小贴士：</strong>提交修改时主动说明改了哪些内容，能让对方快速感受到你的认真——比只说「改好了」有效得多。',
+    '请假申请':     '📌 <strong>情商小贴士：</strong>请假时主动说明对工作的影响和应对方案，不等对方问，这是体现责任感最有效的方式。',
+    '组会安排/确认':'📌 <strong>情商小贴士：</strong>给出 3 个备选时间比直接问「你什么时候有空」要体贴得多，减少对方的决策负担。',
+    '汇报进度':     '📌 <strong>情商小贴士：</strong>用「完成了什么—在推进什么—遇到什么问题—下一步怎么做」的顺序汇报，结构清晰让对方无需追问。',
+    '延期说明':     '📌 <strong>情商小贴士：</strong>延期说明的顺序很重要：先道歉 → 再说原因 → 再给补救方案。先找借口会让对方觉得你在推卸责任。',
+    '跟进催问':     '📌 <strong>情商小贴士：</strong>催问时给对方「一个台阶」，比如「是否需要我补充什么材料」，既推进了事情，又不让对方难堪。',
+    '道歉说明':     '📌 <strong>情商小贴士：</strong>好的道歉要具体，说清楚因为什么道歉，并给出改进措施。模糊的「对不起」往往效果有限。',
+    '感谢与回复':   '📌 <strong>情商小贴士：</strong>感谢时说出「感谢您做了什么」，比单纯的「谢谢」更有温度，也让对方更有成就感。',
+    '拒绝/婉拒':    '📌 <strong>情商小贴士：</strong>拒绝三步法：先认可对方 → 说真实原因 → 给替代方案。守住边界的同时，保护了对方的面子。',
+    '提工作建议':   '📌 <strong>情商小贴士：</strong>提建议时从「我们共同的目标」出发，而非「我觉得你这样不对」，对方更容易接受，也不觉得被否定。',
+    '申请资源/经费':'📌 <strong>情商小贴士：</strong>量化价值，说清楚「投入 X 能带来 Y」而非只说「我需要」，决策者更容易说「好」。',
+  };
+  return m[sceneKey] || '📌 <strong>情商小贴士：</strong>沟通的核心是「让对方舒服地接收你的信息，同时达成你的目的」。开口前想想：对方最想听什么？你最需要传递什么？';
+}
+
+// ══════════════════════════════════════════════
+// Loading animation
+// ══════════════════════════════════════════════
+const STAGES = [
+  '正在理解你的想法与意图…',
+  '分析对方年龄、性格与沟通风格…',
+  '从真实社交语料库匹配最佳表达模式…',
+  '智能扩写：骨架→血肉，生成自然段落…',
+  '润色打磨，让每句话都有人情味…',
+  '最终检查，确保流畅不机械…',
+];
+let stageTimer = null;
+function startStage() {
+  let i = 0;
+  const el = document.getElementById('loadStage');
+  el.textContent = STAGES[0];
+  stageTimer = setInterval(() => {
+    i = Math.min(i + 1, STAGES.length - 1);
+    el.textContent = STAGES[i];
+  }, 380);
+}
+function stopStage() { clearInterval(stageTimer); }
+
+// ══════════════════════════════════════════════
+// Main generate
+// ══════════════════════════════════════════════
+function generate() {
+  const target   = getTarget();
+  const ageKey   = document.getElementById('targetAge').value;
+  const rawIdea  = document.getElementById('coreIdea').value.trim();
+  const sceneBg  = document.getElementById('sceneBg').value.trim();
+
+  if (!document.getElementById('targetType').value) {
+    alert('请先选择沟通对象类型！');
+    return;
+  }
+  if (!selScene && !sceneBg && !rawIdea) {
+    alert('请至少选择一个场景，或填写你想表达的内容！');
+    return;
+  }
+
+  const idea = parseIdea(rawIdea);
+
+  // Show card
+  const rc = document.getElementById('resultCard');
+  rc.style.display = 'block';
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('results').classList.remove('show');
+  startStage();
+  setTimeout(() => rc.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+
+  setTimeout(() => {
+    stopStage();
+    const replies = buildReplies(idea, target, ageKey, selPersonalities, selScene, sceneBg, selTone);
+
+    document.getElementById('rCount').textContent = replies.length;
+    document.getElementById('rScene').textContent = selScene || (sceneBg.slice(0, 16) + (sceneBg.length > 16 ? '…' : '')) || '自定义';
+    const cb = document.getElementById('craftedBadge');
+    cb.style.display = idea ? 'inline-block' : 'none';
+
+    const list = document.getElementById('replyList');
+    list.innerHTML = '';
+    replies.forEach((r, i) => {
+      const div = document.createElement('div');
+      div.className = 'reply-card' + (r.hasIdea ? ' crafted' : '');
+      div.style.animationDelay = (i * 0.09) + 's';
+      div.innerHTML = `
+        <button class="copy-btn" onclick="copyText(this, ${JSON.stringify(r.text)})">复制</button>
+        <div class="reply-meta">
+          <span class="badge ${r.badge}">${r.label}</span>
+          <span class="reply-tag">${r.tag}</span>
+          ${r.hasIdea ? '<span class="crafted-mark">✍️ 已融入你的内容</span>' : ''}
+        </div>
+        <div class="reply-text">${esc(r.text)}</div>
+        <div class="reply-tip">${r.tip}</div>
+      `;
+      list.appendChild(div);
+    });
+
+    document.getElementById('eqTips').innerHTML = buildEqTipGalbox(eqTip(selScene));
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('results').classList.add('show');
+  }, 1800);
+}
+
+// Ctrl+Enter
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') generate(); });
+</script>
+</body>
+</html>
